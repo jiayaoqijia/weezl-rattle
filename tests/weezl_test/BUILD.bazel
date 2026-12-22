@@ -1,0 +1,15 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "weezl_test",
+    deps = [
+        "@rattle//library/std",
+        "//weezl",
+        "//lzw_bits",
+        "//lzw_code",
+        "//lzw_dict",
+        "//lzw_encode",
+        "//lzw_decode",
+    ],
+    o3 = True,
+)

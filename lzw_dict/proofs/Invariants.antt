@@ -1,0 +1,16 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use ThisTarget, length, ◌+◌, ◌≡◌
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.lzw_dict.crate.given {𝓁} as ask
+use Rattle.lzw_dict.specs as spec
+abbrev pub find : ask.find-given
+find = record {
+    loop-entry = λ a. (spec.find a.entry-iterator a.prefix a.byte a.i ≡ spec.find a.table.now a.prefix a.byte 0) ×
+        (a.i + length a.entry-iterator ≡ length a.table.now);
+}
+abbrev pub expand : ask.expand-given
+expand = record {
+    loop-fuel = λ a. (spec.walk a.fuel-iterator a.table.now a.clear a.current a.acc ≡ spec.expand a.table.now a.clear a.code) ×
+        (length a.acc + length a.fuel-iterator ≡ length a.table.now) ×
+        (a.first ≡ a.clear + 2);
+}

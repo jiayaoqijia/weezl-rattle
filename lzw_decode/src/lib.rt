@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Decode one complete code. Kinds 0 and 1 denote clear and end.
+/// For kind 2 pop the returned stack. For kind 3 pop the stack and
+/// repeat the first byte (the third field) once. Freeze at 4096 entries.
+pub fn step(table: &mut Vec<(u16,u8)>, clear: u16, prev: u16, code: u16)
+    -> Option<(u8, Vec<u8>, u8)>
+    ensures exact { (table.new, result) ≡ specs.step table.old clear prev code }
+    ensures bounds { (p : _) → result ≡ Some p → (clear + 2 + length table.new ≤ 4096) × (p.0 ≤ 3) }
+    ensures data { (p : _) → result ≡ Some p → 2 ≤ p.0 → (0 < length p.1) × (length p.1 + 1 ≤ 4096) }
+    ensures invalid { result ≡ None → table.new ≡ table.old }
+{
+    let kind = lzw_code::classify(clear, table.len(), prev, code)?;
+    if kind == 0 {
+        *table = Vec::new();
+        return Some((0, Vec::new(), 0));
+    }
+    if kind == 1 { return Some((1, Vec::new(), 0)); }
+    let source = if kind == 3 { prev } else { code };
+    let stack = lzw_dict::expand(table.as_slice(), clear, source)?;
+    let first = stack[stack.len() - 1];
+    if prev != clear && table.len() < 4096 - (clear as usize + 2) {
+        table.push((prev, first));
+    }
+    Some((kind, stack, first))
+}

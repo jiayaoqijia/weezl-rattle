@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "lzw_decode",
+    visibility = ["//visibility:public"],
+    deps = ["@rattle//library/std", "//lzw_code", "//lzw_dict"],
+)

@@ -1,0 +1,25 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, ◌∷◌
+from native.List use get_or
+
+abbrev pub scale : ℕ → ℕ
+scale n = 2 ^ n
+
+abbrev pub append : ℕ → ℕ → ℕ → ℕ → Bool → Option ℕ
+append bits count code width msb =
+    cond (leb count 31 && ltb 0 width && leb width 12 && leb (count + width) 32 &&
+          ltb bits (scale count) && ltb code (scale width))
+      (Some (cond msb (bits * scale width + code) (code * scale count + bits))) None
+
+abbrev pub pop : ℕ → ℕ → ℕ → Bool → Option (ℕ × ℕ)
+pop bits count width msb =
+    let rem = scale (count - width) in
+    let unit = scale width in
+    cond (leb count 32 && ltb 0 width && leb width 12 && leb width count && ltb bits (scale count))
+      (Some (cond msb (bits / rem, bits % rem) (bits % unit, bits / unit))) None
+
+abbrev pub pad : ℕ → ℕ → Bool → Option ℕ
+pad bits count msb = cond (ltb 0 count && ltb count 8 && ltb bits (scale count))
+    (Some (cond msb (bits * scale (8 - count)) bits)) None

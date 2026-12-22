@@ -1,0 +1,27 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌∷◌
+from native.List use get_or
+
+use Rattle.lzw_dict.specs as dict
+use Rattle.lzw_code.specs as codes
+
+abbrev pub Update : Type 0
+Update = dict.Table × Option (ℕ × dict.Bytes × ℕ)
+
+-- The newly created phrase is previous + first(current). In the special
+-- case code == next the output is previous + first(previous).
+abbrev pub step : dict.Table → ℕ → ℕ → ℕ → Update
+step table clear prev code =
+    elim (codes.classify clear (length table) prev code) [
+        | None ↦ (table, None)
+        | Some kind ↦ cond (eqb kind 0) ([], Some (0, [], 0))
+          (cond (eqb kind 1) (table, Some (1, [], 0))
+           (elim (dict.expand table clear (cond (eqb kind 3) prev code)) [
+               | None ↦ (table, None)
+               | Some stack ↦ let first = get_or stack (length stack - 1) 0 in
+                 let grow = not (eqb prev clear) && ltb (clear + 2 + length table) 4096 in
+                 (cond grow (table ++ [ (prev, first) ]) table, Some (kind, stack, first))
+           ]))
+    ]

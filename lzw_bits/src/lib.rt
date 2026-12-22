@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Width to radix. Only the low 32 bits are live in the packing register.
+pub fn scale(n: u8) -> u64
+    requires { n ≤ 32 }
+    ensures exact { result ≡ specs.scale n }
+    ensures bounds { (1 ≤ result) × (result ≤ 4294967296) }
+{
+    1u64 << n
+}
+
+/// Append a symbol after the pending bits in wire order. Reject stale high bits.
+pub fn append(bits: u64, count: u8, code: u16, width: u8, msb: bool) -> Option<u64>
+    ensures exact { result ≡ specs.append bits count code width msb }
+{
+    if count > 31 || width == 0 || width > 12 || count + width > 32 { return None; }
+    let left = scale(count);
+    let right = scale(width);
+    if bits >= left || code as u64 >= right { return None; }
+    if msb { Some(bits * right + code as u64) } else { Some(code as u64 * left + bits) }
+}
+
+/// Remove a symbol from the front of the register. Return symbol and remaining bits.
+pub fn pop(bits: u64, count: u8, width: u8, msb: bool) -> Option<(u64,u64)>
+    ensures exact { result ≡ specs.pop bits count width msb }
+{
+    if count > 32 || width == 0 || width > 12 || width > count { return None; }
+    if bits >= scale(count) { return None; }
+    if msb {
+        let rem = scale(count - width);
+        Some((bits / rem, bits % rem))
+    } else {
+        let unit = scale(width);
+        Some((bits % unit, bits / unit))
+    }
+}
+
+/// Final partial output byte. Pad the unused end with zeroes.
+pub fn pad(bits: u64, count: u8, msb: bool) -> Option<u64>
+    ensures exact { result ≡ specs.pad bits count msb }
+{
+    if count == 0 || count >= 8 || bits >= scale(count) { return None; }
+    if msb { Some(bits * scale(8 - count)) } else { Some(bits) }
+}

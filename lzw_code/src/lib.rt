@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+pub fn clear(size: u8) -> u16
+    ensures exact { result ≡ specs.clear size }
+    ensures bounds { result ≤ 256 }
+    ensures valid { (2 ≤ size) → (size ≤ 8) → 4 ≤ result }
+{
+    if size == 2 { return 4; }
+    if size == 3 { return 8; }
+    if size == 4 { return 16; }
+    if size == 5 { return 32; }
+    if size == 6 { return 64; }
+    if size == 7 { return 128; }
+    if size == 8 { return 256; }
+    0
+}
+
+fn bits(n: usize) -> u8
+    ensures exact { result ≡ specs.bits n }
+    ensures bounds { (3 ≤ result) × (result ≤ 12) }
+{
+    if n < 8 { return 3; }
+    if n < 16 { return 4; }
+    if n < 32 { return 5; }
+    if n < 64 { return 6; }
+    if n < 128 { return 7; }
+    if n < 256 { return 8; }
+    if n < 512 { return 9; }
+    if n < 1024 { return 10; }
+    if n < 2048 { return 11; }
+    12
+}
+
+/// Number of bits for the next code. The encoder leads by one dictionary
+/// entry until it drains the last word. The end marker uses decoder timing.
+pub fn width(size: u8, used: usize, tiff: bool, ahead: bool) -> Option<u8>
+    ensures exact { result ≡ specs.width size used tiff ahead }
+    ensures bounds { (n : _) → result ≡ Some n → (3 ≤ n) × (n ≤ 12) }
+{
+    if size < 2 || size > 8 { return None; }
+    let first = clear(size) as usize + 2;
+    if used > 4096 - first { return None; }
+    let decoder = first + if ahead { used.saturating_sub(1) } else { used };
+    Some(bits(decoder + if tiff { 1 } else { 0 }))
+}
+
+/// Classify clear, end, ordinary and the one legal forward reference.
+/// The previous-code sentinel equals the clear code.
+pub fn classify(clear: u16, used: usize, prev: u16, code: u16) -> Option<u8>
+    ensures exact { result ≡ specs.classify clear used prev code }
+    ensures bounds { (n : _) → result ≡ Some n → n ≤ 3 }
+    ensures forward { result ≡ Some 3 → (code ≡ clear + 2 + used) × (prev < code) × (code < 4096) }
+{
+    if clear < 4 || clear > 256 || used > 4096 - (clear as usize + 2) || code >= 4096 { return None; }
+    if code == clear { return Some(0); }
+    if code == clear + 1 { return Some(1); }
+    if prev == clear { return if code < clear { Some(2) } else { None }; }
+    let next = clear as usize + 2 + used;
+    if prev == clear + 1 || prev as usize >= next || code as usize > next { return None; }
+    if code as usize == next { Some(3) } else { Some(2) }
+}

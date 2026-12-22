@@ -1,0 +1,35 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌∷◌
+from native.List use get_or
+
+abbrev pub clear : ℕ → ℕ
+clear size =
+    cond (eqb size 2) 4 (cond (eqb size 3) 8 (cond (eqb size 4) 16 (cond (eqb size 5) 32
+    (cond (eqb size 6) 64 (cond (eqb size 7) 128 (cond (eqb size 8) 256 0))))))
+
+-- Number of bits needed for the next possible decoder code. At saturation,
+-- no 13th bit is allocated. TIFF advances at the last code of each width.
+abbrev pub bits : ℕ → ℕ
+bits n = cond (ltb n 8) 3 (cond (ltb n 16) 4 (cond (ltb n 32) 5
+    (cond (ltb n 64) 6 (cond (ltb n 128) 7 (cond (ltb n 256) 8
+    (cond (ltb n 512) 9 (cond (ltb n 1024) 10 (cond (ltb n 2048) 11 12))))))))
+
+abbrev pub width : ℕ → ℕ → Bool → Bool → Option ℕ
+width size used tiff ahead =
+    let first = clear size + 2 in
+    let decoder = first + cond ahead (used - 1) used in
+    cond (leb 2 size && leb size 8 && leb (first + used) 4096)
+         (Some (bits (decoder + cond tiff 1 0))) None
+
+-- 0 = clear, 1 = end, 2 = ordinary, 3 = KwKwK.
+abbrev pub classify : ℕ → ℕ → ℕ → ℕ → Option ℕ
+classify clear used prev code =
+    let next = clear + 2 + used in
+    cond (ltb clear 4 || ltb 256 clear || ltb 4096 next || leb 4096 code) None
+    (cond (eqb code clear) (Some 0)
+    (cond (eqb code (clear + 1)) (Some 1)
+    (cond (eqb prev clear) (cond (ltb code clear) (Some 2) None)
+    (cond (eqb prev (clear + 1) || leb next prev || ltb next code) None
+      (Some (cond (eqb code next) 3 2))))))

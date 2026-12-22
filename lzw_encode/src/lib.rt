@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Consume one byte. The current phrase initially equals the clear marker.
+/// On a miss emit the old phrase. If no table slot remains, also emit a
+/// clear marker and keep the new literal as the next pending phrase.
+pub fn step(table: &mut Vec<(u16,u8)>, clear: u16, current: u16, byte: u8)
+    -> Option<(u16, bool, bool)>
+    ensures exact { (table.new, result) ≡ specs.step table.old clear current byte }
+    ensures bounds { (p : _) → result ≡ Some p → (p.0 < 4096) × (clear + 2 + length table.new ≤ 4096) }
+    ensures reset { (p : _) → result ≡ Some p → p.2 ≡ true → (p.1 ≡ true) × (table.new ≡ []) }
+    ensures invalid { result ≡ None → table.new ≡ table.old }
+{
+    if clear < 4 || clear > 256 || byte as u16 >= clear { return None; }
+    let first = clear as usize + 2;
+    if table.len() > 4096 - first { return None; }
+    let next = first + table.len();
+    if current == clear { return Some((byte as u16, false, false)); }
+    if current == clear + 1 || current as usize >= next { return None; }
+    if let Some(i) = lzw_dict::find(table.as_slice(), current, byte) {
+        return Some(((first + i) as u16, false, false));
+    }
+    if next == 4096 {
+        *table = Vec::new();
+        return Some((byte as u16, true, true));
+    }
+    table.push((current, byte));
+    Some((byte as u16, true, false))
+}

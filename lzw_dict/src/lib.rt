@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+pub type Link = (u16,u8);
+
+/// Locate the first previously seen prefix and suffix pair.
+pub fn find(table: &[Link], prefix: u16, byte: u8) -> Option<usize>
+    ensures exact { result ≡ specs.find table.now prefix byte 0 }
+    ensures bounds { (i : _) → result ≡ Some i → i < length table.now }
+{
+    let mut i = 0usize;
+    for entry in table {
+        if entry.0 == prefix && entry.1 == byte { return Some(i); }
+        i += 1;
+    }
+    None
+}
+
+fn finish(clear: u16, code: u16, mut acc: Vec<u8>) -> Option<Vec<u8>>
+    ensures exact { result ≡ specs.finish clear code acc }
+    ensures size { (p : _) → result ≡ Some p → length p ≡ length acc + 1 }
+{
+    if code >= clear || code >= 256 { return None; }
+    acc.push(code as u8);
+    Some(acc)
+}
+
+/// Expand a phrase to a stack. The last element is the first byte to emit.
+/// Each link must point strictly backwards, outside the two control codes.
+pub fn expand(table: &[Link], clear: u16, code: u16) -> Option<Vec<u8>>
+    ensures exact { result ≡ specs.expand table.now clear code }
+    ensures size { (p : _) → result ≡ Some p → (0 < length p) × (length p ≤ length table.now + 1) }
+{
+    let mut current = code;
+    let mut acc = Vec::new();
+    let first = clear as usize + 2;
+    for fuel in table {
+        if current < clear { return finish(clear, current, acc); }
+        if (current as usize) < first { return None; }
+        let i = current as usize - first;
+        if i >= table.len() { return None; }
+        let node = table[i];
+        if node.0 >= current || node.1 as u16 >= clear { return None; }
+        acc.push(node.1);
+        current = node.0;
+    }
+    finish(clear, current, acc)
+}

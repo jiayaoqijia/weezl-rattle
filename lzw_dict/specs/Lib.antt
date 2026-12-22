@@ -1,0 +1,33 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌∷◌
+from native.List use get_or
+
+abbrev pub Table : Type 0
+Table = List (ℕ × ℕ)
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+abbrev pub find : Table → ℕ → ℕ → ℕ → Option ℕ
+find [] _ _ _ = None
+find (entry ∷ rest) prefix byte i =
+    cond (eqb entry.0 prefix && eqb entry.1 byte) (Some i) (find rest prefix byte (i + 1))
+
+abbrev pub finish : ℕ → ℕ → Bytes → Option Bytes
+finish clear code acc =
+    cond (ltb code clear && ltb code 256) (Some (acc ++ [ code ])) None
+
+-- Each nonliteral entry links to an earlier code and a literal suffix.
+-- Follow that chain towards the first byte. The resulting stack pops in wire order.
+abbrev pub walk : Table → Table → ℕ → ℕ → Bytes → Option Bytes
+walk [] _ clear code acc = finish clear code acc
+walk (_ ∷ rest) table clear code acc =
+    let i = code - (clear + 2) in
+    let node = get_or table i (0, 0) in
+    cond (ltb code clear) (finish clear code acc)
+    (cond (leb (clear + 2) code && ltb i (length table) && ltb node.0 code && ltb node.1 clear)
+        (walk rest table clear node.0 (acc ++ [ node.1 ])) None)
+
+abbrev pub expand : Table → ℕ → ℕ → Option Bytes
+expand table clear code = walk table table clear code []

@@ -1,0 +1,8 @@
+[package]
+name = "weezl-comparison"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+weezl = "=0.2.1"

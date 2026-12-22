@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "weezl",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//lzw_bits",
+        "//lzw_code",
+        "//lzw_decode",
+        "//lzw_encode",
+    ],
+)

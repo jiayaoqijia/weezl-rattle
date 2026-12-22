@@ -1,0 +1,25 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use
+    Bool, List, Option, None, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌&&◌, ◌||◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌∷◌
+from native.List use get_or
+
+use Rattle.lzw_dict.specs as dict
+
+-- Return the new table, the current phrase code, and whether the previous
+-- word and an additional clear marker should be emitted, respectively.
+abbrev pub Update : Type 0
+Update = dict.Table × Option (ℕ × Bool × Bool)
+
+abbrev pub step : dict.Table → ℕ → ℕ → ℕ → Update
+step table clear current byte =
+    let first = clear + 2 in
+    let next = first + length table in
+    cond (ltb clear 4 || ltb 256 clear || ltb 4096 next || leb clear byte) (table, None)
+    (cond (eqb current clear) (table, Some (byte, false, false))
+    (cond (eqb current (clear + 1) || leb next current) (table, None)
+    (elim (dict.find table current byte 0) [
+        | Some i ↦ (table, Some (first + i, false, false))
+        | None ↦ cond (eqb next 4096) ([], Some (byte, true, true))
+                (table ++ [ (current, byte) ], Some (byte, true, false))
+    ])))
