@@ -1,0 +1,16 @@
+origin	label	original	substitution	file	open goals
+independent	reuse code as KwKwK prefix	if kind == 3 { prev } else { code }	if kind == 3 { code } else { prev }	lzw_decode/src/lib.rt	goal returns-in_err-stack-clause-exact, goal returns-clause-exact
+independent	wrong leading byte	stack[stack.len() - 1]	stack[0]	lzw_decode/src/lib.rt	goal returns-clause-exact
+independent	return a spurious reset on match	Some(((first + i) as u16, false, false))	Some(((first + i) as u16, false, true))	lzw_encode/src/lib.rt	goal returns-in-Some-clause-exact, goal returns-in-Some-clause-reset
+independent	omit clear after dictionary fills	Some((byte as u16, true, true))	Some((byte as u16, true, false))	lzw_encode/src/lib.rt	goal returns-then-next-eq4096-clause-exact
+independent	grow TIFF width a code late	if tiff { 1 } else { 0 }	if tiff { 0 } else { 0 }	lzw_code/src/lib.rt	goal returns-clause-exact
+independent	miss a legal self-reference	code as usize > next	code as usize >= next	lzw_code/src/lib.rt	goal returns-then-code-next-clause-exact
+independent	swap fields in MSB pop	Some((bits / rem, bits % rem))	Some((bits % rem, bits / rem))	lzw_bits/src/lib.rt	goal returns-clause-exact
+independent	forget left alignment on final byte	Some(bits * scale(8 - count))	Some(bits)	lzw_bits/src/lib.rt	goal returns-clause-exact
+author	prefix-hit	entry.0 == prefix && entry.1 == byte	entry.0 == prefix || entry.1 == byte	lzw_dict/src/lib.rt	goal returns-then-entry-byte-clause-exact
+author	skip-suffix	acc.push(node.1);	acc.push(0);	lzw_dict/src/lib.rt	goal loop-fuel-preserved
+author	prefix-order	table.push((current, byte));	table.push((clear, byte));	lzw_encode/src/lib.rt	goal returns-clause-exact
+author	freeze-early	table.len() < 4096 -	table.len() < 4095 -	lzw_decode/src/lib.rt	goal returns-clause-exact
+author	lag	used.saturating_sub(1)	used.saturating_sub(2)	lzw_code/src/lib.rt	goal returns-clause-exact
+author	clear-six	if size == 6 { return 64; }	if size == 6 { return 32; }	lzw_code/src/lib.rt	goal returns-then-size-eq6-clause-exact
+author	little-end-first	code as u64 * left + bits	code as u64 * left + 1	lzw_bits/src/lib.rt	goal returns-clause-exact

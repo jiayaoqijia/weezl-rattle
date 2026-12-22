@@ -1,0 +1,7 @@
+{
+  "name": "weezl-rattle",
+  "version": "0.0.1",
+  "description": "Work with the LZW dictionary, bit packing and incremental GIF and TIFF codec.",
+  "author": { "name": "jiayaoqijia" },
+  "license": "GPL-3.0-only"
+}
